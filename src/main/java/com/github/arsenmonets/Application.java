@@ -9,6 +9,7 @@ import com.github.arsenmonets.dao.impl.ProductDAOImpl;
 import com.github.arsenmonets.dao.impl.OrderDAOImpl;
 import com.github.arsenmonets.service.AuthService;
 import com.github.arsenmonets.service.StoreService;
+import com.github.arsenmonets.util.PasswordUtil;
 import com.github.arsenmonets.repository.StoreRepository;
 
 public class Application {
@@ -18,7 +19,7 @@ public class Application {
         OrderDAO orderDAO = new OrderDAOImpl();
 
         StoreRepository storeRepository = new StoreRepository(userDAO, productDAO, orderDAO);
-        AuthService authService = new AuthService(userDAO);
+        AuthService authService = new AuthService(new PasswordUtil(), userDAO);
         StoreService storeService = new StoreService(storeRepository);
 
         StoreController controller = new StoreController(authService, storeService);

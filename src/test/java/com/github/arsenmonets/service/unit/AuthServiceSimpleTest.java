@@ -3,88 +3,86 @@ package com.github.arsenmonets.service.unit;
 import com.github.arsenmonets.dao.UserDAO;
 import com.github.arsenmonets.models.User;
 import com.github.arsenmonets.service.AuthService;
-import com.github.arsenmonets.exception.AuthenticationException;
 import com.github.arsenmonets.util.PasswordUtil;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.BeforeEach;
-import org.mockito.Mock;
-import org.mockito.MockedStatic;
-import org.mockito.MockitoAnnotations;
+import com.github.arsenmonets.exception.AuthenticationException;
+import org.junit.jupiter.api.*;
+import org.mockito.*;
 
-import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-public class AuthServiceSimpleTest {
-
+class AuthServiceSimpleTest {
     @Mock
     private UserDAO userDAO;
+    @Mock
+    private PasswordUtil passwordUtil;
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        authService = new AuthService(userDAO);
-    }
-
-    // --- HAPPY PATH ---
-    @Test
-    void testLoginSuccess() {
-        try (MockedStatic<PasswordUtil> utils = mockStatic(PasswordUtil.class)) {
-            when(userDAO.findByUsername("user")).thenReturn(new User("user", "hash", "Customer"));
-            utils.when(() -> PasswordUtil.checkPassword("123", "hash")).thenReturn(true);
-            assertNotNull(authService.login("user", "123"));
-        }
-    }
-
-    // --- NEGATIVE ---
-    @Test
-    void testLoginUserNotFound() {
-        when(userDAO.findByUsername("any")).thenReturn(null);
-        assertThrows(AuthenticationException.class, () -> authService.login("any", "p"));
-    }
-
-    // --- BOUNDARIES (Межові значення) ---
-    @Test
-    void testRegisterShortPassword() {
-        assertThrows(IllegalArgumentException.class, () -> authService.register("user", "", "Customer"));
+        authService = new AuthService(passwordUtil, userDAO);
     }
 
     @Test
-    void testRegisterVeryLongUsername() {
-        String longName = "a".repeat(255);
-        when(userDAO.findByUsername(longName)).thenReturn(null);
+    void loginSuccess() {
+        User user = new User("admin", "hash", "Seller");
+        when(userDAO.findByUsername("admin")).thenReturn(user);
+        when(passwordUtil.checkPassword("123", "hash")).thenReturn(true);
+        assertNotNull(authService.login("admin", "123"));
+    }
+
+    @Test
+    void registerSuccess() {
+        when(userDAO.findByUsername("new")).thenReturn(null);
         when(userDAO.save(any())).thenReturn(true);
-        assertTrue(authService.register(longName, "valid_pass", "Customer"));
+        assertTrue(authService.register("new", "p", "Customer"));
     }
 
     @Test
-    void testEmptyInputs() {
-        assertThrows(IllegalArgumentException.class, () -> authService.register("", "", "Customer"));
-    }
-
-    // --- INTERACTIVE (Взаємодія) ---
-    @Test
-    void testVerifyHashingBeforeSave() {
-        try (MockedStatic<PasswordUtil> utils = mockStatic(PasswordUtil.class)) {
-            when(userDAO.findByUsername("new")).thenReturn(null);
-            utils.when(() -> PasswordUtil.hashPassword("plain")).thenReturn("hashed");
-            when(userDAO.save(any())).thenReturn(true);
-
-            authService.register("new", "plain", "Customer");
-
-            utils.verify(() -> PasswordUtil.hashPassword("plain"));
-            verify(userDAO).save(any(User.class));
-        }
+    void loginUsernameBoundaries() {
+        assertThrows(AuthenticationException.class, () -> authService.login(null, "p"));
+        assertThrows(AuthenticationException.class, () -> authService.login("", "p"));
+        assertThrows(AuthenticationException.class, () -> authService.login("   ", "p"));
     }
 
     @Test
-    void testVerifyNoPasswordCheckIfUserMissing() {
-        try (MockedStatic<PasswordUtil> utils = mockStatic(PasswordUtil.class)) {
-            when(userDAO.findByUsername("missing")).thenReturn(null);
+    void loginPasswordBoundaries() {
+        assertThrows(AuthenticationException.class, () -> authService.login("user", null));
+        assertThrows(AuthenticationException.class, () -> authService.login("user", ""));
+    }
 
-            assertThrows(AuthenticationException.class, () -> authService.login("missing", "any"));
+    @Test
+    void registerUsernameBoundaries() {
+        assertThrows(IllegalArgumentException.class, () -> authService.register(null, "p", "Customer"));
+        assertThrows(IllegalArgumentException.class, () -> authService.register("  ", "p", "Customer"));
+    }
 
-            utils.verifyNoInteractions();
-        }
+    @Test
+    void registerRoleBoundaries() {
+        assertThrows(IllegalArgumentException.class, () -> authService.register("u", "p", null));
+        assertThrows(IllegalArgumentException.class, () -> authService.register("u", "p", "Admin"));
+    }
+
+    @Test
+    void longDataBoundary() {
+        String longName = "a".repeat(255);
+        when(userDAO.findByUsername(any())).thenReturn(null);
+        when(userDAO.save(any())).thenReturn(true);
+        assertTrue(authService.register(longName, "pass", "Seller"));
+    }
+
+    @Test
+    void loginWrongPassword() {
+        when(userDAO.findByUsername("u")).thenReturn(new User("u", "h", "C"));
+        when(passwordUtil.checkPassword("wrong", "h")).thenReturn(false);
+        assertThrows(AuthenticationException.class, () -> authService.login("u", "wrong"));
+    }
+
+    @Test
+    void verifyHashingInteraction() {
+        when(userDAO.findByUsername("u")).thenReturn(null);
+        authService.register("u", "plain", "Customer");
+        verify(passwordUtil).hashPassword("plain");
     }
 }

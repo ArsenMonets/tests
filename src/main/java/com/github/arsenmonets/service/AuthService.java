@@ -7,9 +7,11 @@ import com.github.arsenmonets.exception.AuthenticationException;
 
 public class AuthService {
     private final UserDAO userDAO;
+    private final PasswordUtil passwordUtil;
 
-    public AuthService(UserDAO userDAO) {
+    public AuthService(PasswordUtil passwordUtil, UserDAO userDAO) {
         this.userDAO = userDAO;
+        this.passwordUtil = passwordUtil;
     }
 
     public User login(String username, String password) {
@@ -20,7 +22,7 @@ public class AuthService {
             throw new AuthenticationException("Password cannot be empty");
         }
         User user = userDAO.findByUsername(username);
-        if (user != null && PasswordUtil.checkPassword(password, user.getPassword())) {
+        if (user != null && passwordUtil.checkPassword(password, user.getPassword())) {
             return user;
         }
         throw new AuthenticationException("Invalid username or password");
@@ -39,7 +41,7 @@ public class AuthService {
         if (userDAO.findByUsername(username) != null) {
             throw new IllegalArgumentException("Username already exists");
         }
-        String hashedPassword = PasswordUtil.hashPassword(password);
+        String hashedPassword = passwordUtil.hashPassword(password);
         User newUser = new User(username, hashedPassword, role);
         return userDAO.save(newUser);
     }

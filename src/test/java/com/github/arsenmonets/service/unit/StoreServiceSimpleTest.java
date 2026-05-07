@@ -4,16 +4,14 @@ import com.github.arsenmonets.repository.StoreRepository;
 import com.github.arsenmonets.service.StoreService;
 import com.github.arsenmonets.models.*;
 import org.junit.jupiter.api.*;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.mockito.*;
 
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-public class StoreServiceSimpleTest {
-
+class StoreServiceSimpleTest {
     @Mock
     private StoreRepository repo;
     private StoreService service;
@@ -24,75 +22,69 @@ public class StoreServiceSimpleTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
         service = new StoreService(repo);
-        customer = new User("cust", "h", "Customer");
-        seller = new User("sell", "h", "Seller");
+        customer = new User("c", "h", "Customer");
+        seller = new User("s", "h", "Seller");
     }
 
-    // --- HAPPY PATH (Успішні сценарії) ---
-
     @Test
-    void browseReturnsList() {
-        when(repo.getProducts()).thenReturn(List.of(new Product(1, "A", 10)));
+    void browseOk() {
+        when(repo.getProducts()).thenReturn(List.of(new Product("P", 10)));
         assertEquals(1, service.browseProducts().size());
     }
 
     @Test
-    void findProductCaseInsensitive() {
-        when(repo.getProducts()).thenReturn(List.of(new Product(1, "Laptop", 100)));
-        assertNotNull(service.findProductByName("LAPTOP"));
+    void findProductInsensitive() {
+        when(repo.getProducts()).thenReturn(List.of(new Product("Apple", 10)));
+        assertNotNull(service.findProductByName("apple"));
     }
 
     @Test
     void addToCartSuccess() {
-        when(repo.getProducts()).thenReturn(List.of(new Product(1, "Phone", 50)));
-        service.addToCart(customer, "Phone");
+        when(repo.getProducts()).thenReturn(List.of(new Product("P", 10)));
+        service.addToCart(customer, "P");
         assertEquals(1, service.getCart(customer).size());
     }
 
     @Test
-    void sellerAddsProductSuccessfully() {
-        service.sellerAddProduct(seller, "Tablet", 200.0);
+    void sellerAddProductOk() {
+        service.sellerAddProduct(seller, "New", 50.0);
         verify(repo).addProduct(any(Product.class));
-    }
-
-    // --- NEGATIVE (Помилки та відмови) ---
-
-    @Test
-    void loginRedirectDefaultsToShopForNull() {
-        assertEquals("/shop", service.getPostLoginRedirectPath(null));
-    }
-
-    @Test
-    void addToCartFailsIfProductMissing() {
-        when(repo.getProducts()).thenReturn(Collections.emptyList());
-        assertThrows(IllegalArgumentException.class, () -> service.addToCart(customer, "Ghost"));
     }
 
     @Test
     void checkoutFailsForSeller() {
-        assertThrows(IllegalAccessError.class, () -> service.customerCheckout(seller, List.of(new Product(1, "A", 1))));
+        assertThrows(IllegalAccessError.class, () -> service.customerCheckout(seller, List.of()));
     }
 
     @Test
-    void sellerAddProductNegativePrice() {
-        assertThrows(IllegalArgumentException.class, () -> service.sellerAddProduct(seller, "Bad", -10.0));
+    void addToCartProductNotFound() {
+        when(repo.getProducts()).thenReturn(List.of());
+        assertThrows(IllegalArgumentException.class, () -> service.addToCart(customer, "X"));
     }
 
     @Test
-    void viewOrdersFailsForCustomer() {
-        assertThrows(IllegalAccessError.class, () -> service.sellerViewAllOrders(customer));
+    void sellerAddProductInvalidPrice() {
+        assertThrows(IllegalArgumentException.class, () -> service.sellerAddProduct(seller, "P", -1));
     }
 
-    // --- BOUNDARIES (Межі) ---
+    @Test
+    void viewOrdersAccessDenied() {
+        assertThrows(IllegalAccessError.class, () -> service.customerViewMyOrders(seller));
+    }
 
     @Test
-    void calculateTotalEmptyCart() {
-        assertEquals(0.0, service.calculateCartTotal(Collections.emptyList()));
+    void checkoutEmptyCartFails() {
+        assertThrows(IllegalArgumentException.class, () -> service.customerCheckout(customer, List.of()));
     }
 
     @Test
     void calculateTotalNullCart() {
-        assertEquals(0.0, service.calculateCartTotal(null));
+        assertEquals(0, service.calculateCartTotal(null));
+    }
+
+    @Test
+    void redirectForSeller() {
+        assertEquals("/admin/orders", service.getPostLoginRedirectPath(seller));
     }
 
     @Test
@@ -101,22 +93,90 @@ public class StoreServiceSimpleTest {
         verify(repo).addProduct(argThat(p -> p.getPrice() == 0.01));
     }
 
-    // --- INTERACTIVE (Взаємодія) ---
-
     @Test
-    void checkoutClearsCartInteraction() {
-        Product p = new Product(1, "A", 10);
-        when(repo.getProducts()).thenReturn(List.of(p));
-
-        service.addToCart(customer, "A");
+    void checkoutClearsUserCart() {
+        when(repo.getProducts()).thenReturn(List.of(new Product("P", 10)));
+        service.addToCart(customer, "P");
         service.customerCheckout(customer, service.getCart(customer));
-
-        assertTrue(service.getCart(customer).isEmpty()); // Взаємодія внутрішнього стану
+        assertTrue(service.getCart(customer).isEmpty());
     }
 
     @Test
-    void sellerDeleteCallsRepo() {
-        service.sellerDeleteProduct(seller, 99);
-        verify(repo).deleteProduct(99); // Перевірка прямого виклику репозиторію
+    void sellerConfirmCallsRepo() {
+        service.sellerConfirmOrder(seller, 5);
+        verify(repo).updateOrderStatus(5, "Confirmed");
+    }
+
+    @Test
+    void clearCartSuccess() {
+        when(repo.getProducts()).thenReturn(List.of(new Product("P", 10)));
+        service.addToCart(customer, "P");
+        assertEquals(1, service.getCart(customer).size());
+        service.clearCart(customer);
+        assertTrue(service.getCart(customer).isEmpty());
+    }
+
+    @Test
+    void customerViewMyOrdersSuccess() {
+        when(repo.getOrdersByCustomer("c"))
+                .thenReturn(List.of(new com.github.arsenmonets.models.Order(1, "c", List.of(), "Pending")));
+        assertEquals(1, service.customerViewMyOrders(customer).size());
+    }
+
+    @Test
+    void sellerViewAllOrdersSuccess() {
+        when(repo.getOrders())
+                .thenReturn(List.of(new com.github.arsenmonets.models.Order(1, "c", List.of(), "Pending")));
+        assertEquals(1, service.sellerViewAllOrders(seller).size());
+    }
+
+    @Test
+    void sellerUpdateProductSuccess() {
+        Product p = new Product("Apple", 10);
+        service.sellerUpdateProduct(seller, p);
+        verify(repo).updateProduct(p);
+    }
+
+    @Test
+    void sellerDeleteProductSuccess() {
+        service.sellerDeleteProduct(seller, 1);
+        verify(repo).deleteProduct(1);
+    }
+
+    @Test
+    void sellerManageInventorySuccess() {
+        List<Product> products = List.of(new Product("A", 10), new Product("B", 20));
+        service.sellerManageInventory(seller, products);
+        verify(repo, times(2)).updateProduct(any(Product.class));
+    }
+
+    @Test
+    void addToCartNullUser() {
+        assertThrows(IllegalAccessError.class, () -> service.addToCart(null, "P"));
+    }
+
+    @Test
+    void getCartNullUser() {
+        assertThrows(IllegalAccessError.class, () -> service.getCart(null));
+    }
+
+    @Test
+    void clearCartNullUser() {
+        assertThrows(IllegalAccessError.class, () -> service.clearCart(null));
+    }
+
+    @Test
+    void calculateCartTotalEmpty() {
+        assertEquals(0, service.calculateCartTotal(List.of()));
+    }
+
+    @Test
+    void sellerAddProductEmptyName() {
+        assertThrows(IllegalArgumentException.class, () -> service.sellerAddProduct(seller, "", 10));
+    }
+
+    @Test
+    void sellerAddProductNullName() {
+        assertThrows(IllegalArgumentException.class, () -> service.sellerAddProduct(seller, null, 10));
     }
 }
