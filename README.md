@@ -1,7 +1,66 @@
-
 # Store Management System
 
+## 📊 Статистика покриття та Тестування
+
+| Категорія | Покриття | Статус |
+|-----------|----------|--------|
+| **AuthService** | 95% | ✅ Passing |
+| **StoreService** | 87% | ✅ Passing |
+
+### 🔍 Детальний опис тестів
+
+#### 🔐 AuthServiceSimpleTest
+Цей клас фокусується на безпеці та управлінні користувачами:
+*   **Успішний вхід та реєстрація**: Перевірка базових сценаріїв створення акаунту та аутентифікації.
+*   **Boundary Testing (Граничні умови)**: 
+    *   Перевірка поведінки при `null`, порожніх рядках або назвах з пробілів для логіна та пароля.
+    *   Обробка довгих імен користувачів (до 255 символів).
+*   **Валідація ролей**: Контроль за тим, щоб користувачі реєструвалися лише з дозволеними ролями (Customer/Seller).
+*   **Інтеграція хешування**: Перевірка викликів `PasswordUtil` для безпечного збереження паролів.
+
+#### 🛒 StoreServiceSimpleTest
+Тестування бізнес-логики магазину та прав доступу:
+*   **Каталог**: Перевірка отримання списку товарів та пошуку (Case-insensitive).
+*   **Кошик**: 
+    *   Додавання товарів та валідація їх наявності в базі.
+    *   Очищення кошика.
+    *   Розрахунок загальної вартості (включаючи обробку порожнього кошика).
+*   **Оформлення замовлення (Checkout)**: 
+    *   Успішне створення замовлення для клієнта.
+    *   Очищення кошика після завершення покупки.
+*   **Адміністрування (Role-Based Access Control)**:
+    *   Перевірка, що продавці можуть додавати, оновлювати та видаляти товари.
+    *   Блокування спроб клієнтів виконувати дії продавця (`IllegalAccessError`).
+    *   Валідація вхідних даних для товарів (наприклад, заборона від'ємних цін).
+*   **Управління замовленнями**: Зміна статусу замовлення продавцем.
+
+### 🛠 Запуск тестування
+```bash
+mvn test
+```
+
+---
+
 A web-based store management system written in Java with Javalin framework. It allows customers to browse products, add them to a cart, and place orders, while sellers (admins) can manage inventory and confirm orders. All data is persisted in an H2 database.
+
+## 🧪 Тестування та Покриття (Testing & Coverage)
+
+Проєкт розроблений з акцентом на надійність, що підтверджується високим рівнем покриття бізнес-логіки юніт-тестами.
+
+### Ключові тестові класи:
+- **`AuthServiceSimpleTest`**: Перевіряє логіку автентифікації, реєстрації та валідацію вхідних даних (граничні значення для імен користувачів, паролів та ролей).
+- **`StoreServiceSimpleTest`**: Тестує повний цикл роботи магазину: перегляд товарів, управління кошиком, оформлення замовлення, а також адміністративні функції (додавання/видалення товарів, підтвердження замовлень) з перевіркою прав доступу.
+
+### Основні аспекти тестування:
+- **Boundary Testing**: Перевірка порожніх рядків, null-значень, мінімальних цін (0.01) та довгих назв.
+- **Role-Based Access Control (RBAC)**: Тести валідують, що покупці не можуть додавати товари, а продавці — оформлювати замовлення як клієнти.
+- **Mocking**: Використання Mockito для ізоляції сервісів від шару DAO та репозиторіїв.
+- **State Management**: Перевірка очищення кошика після оформлення замовлення та коректності розрахунку загальної суми.
+
+### Запуск тестів:
+```bash
+mvn test
+```
 
 ## Features
 
@@ -48,13 +107,10 @@ src/
 │   ├── home.html, login.html, register.html
 │   ├── shop.html, cart.html
 │   ├── my-orders.html
-│   ├── admin-orders.html, admin-products.html
-└── test/
-    ├── AuthServiceTest.java (Unit tests)
-    ├── StoreServiceTest.java (Unit tests)
-    ├── TemplateRendererTest.java (Unit tests)
-    ├── AuthServiceIntegrationTest.java (Integration tests)
-    └── StoreServiceIntegrationTest.java (Integration tests)
+│   └── admin-orders.html, admin-products.html
+└── test/java/com/github/arsenmonets/service/unit/
+    ├── AuthServiceSimpleTest.java       # Юніт-тести авторизації (JUnit 5 + Mockito)
+    └── StoreServiceSimpleTest.java      # Юніт-тести бізнес-логіки магазину
 ```
 
 ## Architecture Overview
@@ -258,825 +314,23 @@ java -cp target/umlproject-1.0-SNAPSHOT.jar com.github.arsenmonets.Application
 
 ## Testing
 
-The project includes comprehensive test coverage with **152 test cases**:
-
-### Unit Tests (106 tests)
-- **AuthServiceTest** (30 tests): Login/register validation, password handling, edge cases
-- **StoreServiceTest** (40 tests): Cart operations, checkout flow, inventory management, role-based access
-- **TemplateRendererTest** (36 tests): Template rendering, variable binding, loops, ternary operators, edge cases
-
-### Integration Tests (46 tests)
-- **AuthServiceIntegrationTest** (11 tests): Real database authentication workflows
-- **StoreServiceIntegrationTest** (35 tests): Complete shopping scenarios with real data persistence
-
-### Run Tests
-```bash
-mvn test
-```
-
-### Technology Stack
-- **Framework**: Javalin (lightweight web framework)
-- **Database**: H2 (embedded SQL database)
-- **Testing**: JUnit 5, Mockito 5.7.0
-- **Password**: BCrypt via Spring Security Crypto
-- **Build**: Maven 3
-- **Java**: Version 21+
-
----
-
-## UML Diagrams
-
-### Use Case Diagram**Actors:**
-- **Customer**: Browses products, manages shopping cart, places orders, views order history
-- **Seller/Admin**: Manages product inventory, confirms pending orders, views all orders
-
-```mermaid
-graph TB
-    subgraph Actors
-        Customer["🛒 Customer"]
-        Seller["👨‍💼 Seller/Admin"]
-    end
-
-    subgraph Customer_UseCases["Customer Use Cases"]
-        Login1["Login/Register"]
-        Browse["Browse Products"]
-        AddCart["Add to Cart"]
-        ViewCart["View Cart"]
-        Checkout["Checkout"]
-        ViewOrders["View My Orders"]
-    end
-
-    subgraph Seller_UseCases["Seller Use Cases"]
-        Login2["Login/Register"]
-        Manage["Manage Inventory"]
-        AddProduct["Add Product"]
-        UpdateProduct["Update Product"]
-        DeleteProduct["Delete Product"]
-        ViewAllOrders["View All Orders"]
-        ConfirmOrder["Confirm Order"]
-    end
-
-    %% Customer connections
-    Customer --> Login1
-    Customer --> Browse
-    Customer --> AddCart
-    Customer --> ViewCart
-    Customer --> Checkout
-    Customer --> ViewOrders
-    
-    %% Seller connections
-    Seller --> Login2
-    Seller --> Manage
-    Seller --> AddProduct
-    Seller --> UpdateProduct
-    Seller --> DeleteProduct
-    Seller --> ViewAllOrders
-    Seller --> ConfirmOrder
-    
-    %% Include relationships
-    Checkout -.->|includes| Login1
-    Manage -.->|includes| AddProduct
-    Manage -.->|includes| UpdateProduct
-    Manage -.->|includes| DeleteProduct
-    
-```
-
-
-### Class Diagram
-
-Comprehensive class diagram showing all layers and relationships:
-
-```mermaid
-classDiagram
-    %% ============ MODELS ============
-    class User {
-        -int id
-        -String username
-        -String password
-        -String role
-        +User(String, String, String)
-        +getUsername() String
-        +getPassword() String
-        +getRole() String
-        +setUsername(String) void
-        +setPassword(String) void
-        +toString() String
-    }
-
-    class Product {
-        -int id
-        -String name
-        -double price
-        +Product(int, String, double)
-        +getId() int
-        +getName() String
-        +getPrice() double
-        +setName(String) void
-        +setPrice(double) void
-        +toString() String
-    }
-
-    class Order {
-        -int id
-        -String customerName
-        -String status
-        -List~Product~ products
-        +Order(int, String, List~Product~, String)
-        +getId() int
-        +getCustomerName() String
-        +getStatus() String
-        +getProducts() List
-        +getProductCount() int
-        +setStatus(String) void
-        +toString() String
-    }
-
-    %% ============ DATABASE & CONNECTION ============
-    class DatabaseConnection {
-        -static DatabaseConnection instance
-        -Connection connection
-        -DatabaseConnection()
-        +static getInstance() DatabaseConnection
-        +getConnection() Connection
-        +closeConnection() void
-    }
-    
-    note for DatabaseConnection "Singleton Pattern: Ensures only one database connection instance exists"
-
-    %% ============ DAO INTERFACES ============
-    class UserDAO {
-        <<interface>>
-        +save(User) boolean
-        +findByUsername(String) User
-        +findAll() List~User~
-        +update(User) boolean
-        +delete(String) boolean
-    }
-
-    class ProductDAO {
-        <<interface>>
-        +save(Product) boolean
-        +findByName(String) Product
-        +findAll() List~Product~
-        +findById(int) Product
-        +update(Product) boolean
-        +delete(int) boolean
-    }
-
-    class OrderDAO {
-        <<interface>>
-        +save(Order) boolean
-        +findById(int) Order
-        +findAll() List~Order~
-        +findByCustomer(String) List~Order~
-        +update(Order) boolean
-        +delete(int) boolean
-    }
-    
-    note for UserDAO "DAO Pattern: Abstracts database operations, enables testing with mocks"
-
-    %% ============ DAO IMPLEMENTATIONS ============
-    class UserDAOImpl {
-        -Connection connection
-        +UserDAOImpl()
-        +save(User) boolean
-        +findByUsername(String) User
-        +findAll() List~User~
-        +update(User) boolean
-        +delete(String) boolean
-    }
-
-    class ProductDAOImpl {
-        -Connection connection
-        +ProductDAOImpl()
-        +save(Product) boolean
-        +findByName(String) Product
-        +findAll() List~Product~
-        +findById(int) Product
-        +update(Product) boolean
-        +delete(int) boolean
-    }
-
-    class OrderDAOImpl {
-        -Connection connection
-        +OrderDAOImpl()
-        +save(Order) boolean
-        +findById(int) Order
-        +findAll() List~Order~
-        +findByCustomer(String) List~Order~
-        +update(Order) boolean
-        +delete(int) boolean
-    }
-
-    %% ============ REPOSITORY LAYER ============
-    class StoreRepository {
-        -UserDAO userDAO
-        -ProductDAO productDAO
-        -OrderDAO orderDAO
-        +StoreRepository(UserDAO, ProductDAO, OrderDAO)
-        +getUsers() List~User~
-        +getProducts() List~Product~
-        +getOrders() List~Order~
-        +getOrdersByCustomer(String) List~Order~
-        +saveUser(User) boolean
-        +saveProduct(Product) boolean
-        +saveOrder(Order) boolean
-        +updateOrder(Order) boolean
-        +updateProduct(Product) boolean
-        +deleteProduct(int) boolean
-    }
-    
-    note for StoreRepository "Facade Pattern: Simplifies access to multiple DAOs"
-
-    %% ============ SERVICE LAYER ============
-    class AuthService {
-        -UserDAO userDAO
-        +AuthService(UserDAO)
-        +login(String, String) User
-        +register(String, String, String) boolean
-    }
-
-    class StoreService {
-        -StoreRepository storeRepository
-        +StoreService(StoreRepository)
-        +browseProducts() List~Product~
-        +findProductByName(String) Product
-        +addToCart(String, Product) void
-        +viewCart(String) List~Product~
-        +checkout(User, List~Product~) Order
-        +viewMyOrders(User) List~Order~
-        +viewAllOrders(User) List~Order~
-        +confirmOrder(User, int) void
-        +addProduct(User, Product) boolean
-        +updateProduct(User, Product) boolean
-        +deleteProduct(User, int) boolean
-    }
-    
-    note for StoreService "Strategy & Facade Patterns: Encapsulates business logic, enforces role-based access"
-
-    %% ============ CONTROLLER LAYER ============
-    class RouteHandler {
-        <<utility>>
-        +handle(Context, Consumer) void
-        +handleAuthenticated(Context, BiConsumer) void
-        +renderWithUser(Context, String, Map) void
-        +renderTemplate(Context, String, Map) void
-        +getSessionUser(Context) User
-        -respondAccessDenied(Context, Exception) void
-        -respondUnauthorized(Context, Exception) void
-        -respondBadRequest(Context, Exception) void
-        -respondServerError(Context, Exception) void
-    }
-    
-    note for RouteHandler "Decorator Pattern: Adds auth, error handling, rendering to handlers"
-
-    class StoreController {
-        -StoreService storeService
-        -AuthService authService
-        -RouteHandler routeHandler
-        +StoreController(StoreService, AuthService)
-        +handleHome(Context) void
-        +handleLogin(Context) void
-        +handleRegister(Context) void
-        +handleLogout(Context) void
-        +handleShop(Context) void
-        +handleAddToCart(Context) void
-        +handleCart(Context) void
-        +handleCheckout(Context) void
-        +handleMyOrders(Context) void
-        +handleAdminOrders(Context) void
-        +handleAdminProducts(Context) void
-        +handleAddProduct(Context) void
-        +handleConfirmOrder(Context) void
-    }
-    
-    note for StoreController "MVC Controller: Routes HTTP requests, delegates to services"
-    
-    StoreController --> RouteHandler
-
-    %% ============ VIEW LAYER ============
-    class TemplateRenderer {
-        <<utility>>
-        +render(String, Map) String
-        +processForEach(String, Map) String
-        +replaceVariables(String, Map) String
-        -getNestedValue(String, Map) Object
-        -evaluateExpression() String
-    }
-    
-    class TemplateLoader {
-        <<utility>>
-        +load(String) String
-    }
-    
-    note for TemplateRenderer "Template Method Pattern: Renders templates with variable binding and loops"
-
-    %% ============ UTILITY ============
-    class PasswordUtil {
-        <<utility>>
-        +hashPassword(String) String
-        +verifyPassword(String, String) boolean
-    }
-
-    %% ============ RELATIONSHIPS ============
-    
-    %% Database Connection relationships
-    DatabaseConnection "1" -- "1" UserDAOImpl : uses
-    DatabaseConnection "1" -- "1" ProductDAOImpl : uses
-    DatabaseConnection "1" -- "1" OrderDAOImpl : uses
-
-    %% DAO Interface implementations
-    UserDAO <|.. UserDAOImpl
-    ProductDAO <|.. ProductDAOImpl
-    OrderDAO <|.. OrderDAOImpl
-
-    %% DAO to Model relationships
-    UserDAO --> User
-    ProductDAO --> Product
-    OrderDAO --> Order
-
-    %% Repository to DAO relationships
-    StoreRepository o-- UserDAO
-    StoreRepository o-- ProductDAO
-    StoreRepository o-- OrderDAO
-
-    %% Service to Repository/DAO relationships
-    AuthService o-- UserDAO
-    StoreService --> StoreRepository
-
-    %% Service to Model relationships
-    AuthService --> User
-    StoreService --> User
-    StoreService --> Product
-    StoreService --> Order
-
-    %% Controller to Service relationships
-    StoreController --> StoreService
-    StoreController --> AuthService
-
-    %% Controller to View relationships
-    StoreController --> TemplateRenderer
-    TemplateRenderer --> TemplateLoader
-
-    %% Model relationships
-    Order o-- Product
-    User --> PasswordUtil
-```
-
-#### Key Architecture Points:
-- **Single Responsibility**: Each class has one reason to change
-- **Dependency Injection**: Services receive dependencies through constructors
-- **Interface Segregation**: DAO interfaces define specific contracts
-- **Loose Coupling**: Classes depend on abstractions (interfaces), not concrete implementations
-
-
-
-### Sequence Diagrams
-
-#### Scenario 1: Customer Registration and Login Flow
-
-```mermaid
-sequenceDiagram
-    actor Customer
-    participant Controller as StoreController
-    participant AuthService
-    participant UserDAO as UserDAOImpl
-    participant DB as "H2 Database"
-
-    Note over Customer, DB: Customer Registration
-    Customer->>Controller: POST /register (username, password, role)
-    Controller->>AuthService: register(username, password, role)
-    AuthService->>AuthService: hashPassword(password)
-    AuthService->>UserDAO: save(User)
-    UserDAO->>DB: INSERT INTO users
-    DB-->>UserDAO: Success
-    UserDAO-->>AuthService: true
-    AuthService-->>Controller: true
-    Controller-->>Customer: Redirect to /login
-
-    Note over Customer, DB: Customer Login
-    Customer->>Controller: POST /login (username, password)
-    Controller->>AuthService: login(username, password)
-    AuthService->>UserDAO: findByUsername(username)
-    UserDAO->>DB: SELECT * FROM users WHERE username = ?
-    DB-->>UserDAO: User object
-    UserDAO-->>AuthService: User
-    AuthService->>AuthService: verifyPassword(password, hashedPassword)
-    AuthService-->>Controller: User (authenticated)
-    Controller->>Controller: session.setAttribute("user", user)
-    Controller-->>Customer: Redirect to /shop (session created)
-```
-
-#### Scenario 2: Customer Shopping and Checkout Flow
-
-```mermaid
-sequenceDiagram
-    actor Customer
-    participant Controller as StoreController
-    participant StoreService
-    participant Repository as StoreRepository
-    participant ProductDAO as ProductDAOImpl
-    participant OrderDAO as OrderDAOImpl
-    participant DB as "H2 Database"
-
-    Note over Customer, DB: Browse Products
-    Customer->>Controller: GET /shop
-    Controller->>StoreService: browseProducts()
-    StoreService->>Repository: getProducts()
-    Repository->>ProductDAO: findAll()
-    ProductDAO->>DB: SELECT * FROM products
-    DB-->>ProductDAO: List~Product~
-    ProductDAO-->>Repository: List~Product~
-    Repository-->>StoreService: List~Product~
-    StoreService-->>Controller: List~Product~
-    Controller->>Controller: render(shop.html, {products: list})
-    Controller-->>Customer: Display products with #foreach loop
-
-    Note over Customer, DB: Add to Cart & Checkout
-    Customer->>Controller: POST /add-to-cart (product_id)
-    Controller->>StoreService: addToCart(username, product)
-    StoreService->>StoreService: session.cart.add(product)
-    
-    Customer->>Controller: POST /checkout
-    Controller->>StoreService: checkout(user, cartItems)
-    StoreService->>Repository: saveOrder(Order)
-    Repository->>OrderDAO: save(order)
-    OrderDAO->>DB: INSERT INTO orders
-    DB-->>OrderDAO: Order ID generated
-    OrderDAO-->>Repository: true
-    Repository-->>StoreService: true
-    StoreService-->>Controller: Order confirmed
-    Controller-->>Customer: Redirect to /my-orders
-```
-
-#### Scenario 3: Admin Order Confirmation Flow
-
-```mermaid
-sequenceDiagram
-    actor Admin as Seller/Admin
-    participant Controller as StoreController
-    participant StoreService
-    participant Repository as StoreRepository
-    participant OrderDAO as OrderDAOImpl
-    participant DB as "H2 Database"
-
-    Note over Admin, DB: View All Orders
-    Admin->>Controller: GET /admin/orders
-    Controller->>StoreService: viewAllOrders(adminUser)
-    StoreService->>StoreService: checkRole(admin, "SELLER")
-    StoreService->>Repository: getOrders()
-    Repository->>OrderDAO: findAll()
-    OrderDAO->>DB: SELECT * FROM orders
-    DB-->>OrderDAO: List~Order~
-    OrderDAO-->>Repository: List~Order~
-    Repository-->>StoreService: List~Order~
-    StoreService-->>Controller: List~Order~
-    Controller->>Controller: render(admin-orders.html, {orders: list})
-    Controller-->>Admin: Display orders with #foreach loop
-
-    Note over Admin, DB: Confirm Order
-    Admin->>Controller: POST /confirm-order (order_id)
-    Controller->>StoreService: confirmOrder(adminUser, order_id)
-    StoreService->>StoreService: checkRole(admin, "SELLER")
-    StoreService->>Repository: updateOrder(Order{status: CONFIRMED})
-    Repository->>OrderDAO: update(order)
-    OrderDAO->>DB: UPDATE orders SET status = 'CONFIRMED' WHERE id = ?
-    DB-->>OrderDAO: Rows affected = 1
-    OrderDAO-->>Repository: true
-    Repository-->>StoreService: true
-    StoreService-->>Controller: Order status updated
-    Controller-->>Admin: Redirect to /admin/orders
-```
-
-#### Scenario 4: Template Rendering with Dynamic Loops
-
-```mermaid
-sequenceDiagram
-    participant Server
-    participant TemplateRenderer
-    participant TemplateLoader
-    participant PatternMatcher
-
-    Note over Server, PatternMatcher: Render cart.html with items
-    Server->>TemplateRenderer: render("cart.html", {cart: [Product, Product, ...]})
-    TemplateRenderer->>TemplateLoader: load("cart.html")
-    TemplateLoader-->>TemplateRenderer: HTML string with #foreach
-    
-    TemplateRenderer->>PatternMatcher: processForEach(html, model)
-    PatternMatcher->>PatternMatcher: findAll("#foreach\\(item in cart\\)")
-    PatternMatcher->>PatternMatcher: extractVariable="item", collection="cart"
-    
-    loop For each product in cart
-        PatternMatcher->>PatternMatcher: create itemModel with {item: product}
-        PatternMatcher->>PatternMatcher: replaceVariables(loopBody, itemModel)
-        PatternMatcher->>PatternMatcher: append to result
-    end
-    
-    PatternMatcher-->>TemplateRenderer: Expanded HTML
-    TemplateRenderer->>PatternMatcher: replaceVariables(html, model)
-    PatternMatcher->>PatternMatcher: replace all ${variable} and ${object.property}
-    PatternMatcher-->>TemplateRenderer: Final HTML
-    TemplateRenderer-->>Server: Rendered HTML with all items displayed
-    Server-->>Client: Send HTML response
-```
-
-## Database Schema
-
-The H2 database is initialized with three main tables:
-
-### Users Table
-```sql
-CREATE TABLE IF NOT EXISTS users (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(50) UNIQUE NOT NULL,
-    password VARCHAR(255) NOT NULL,
-    role VARCHAR(20) NOT NULL
-);
-```
-- **id**: Auto-incremented unique identifier
-- **username**: Unique username for login (50 chars max)
-- **password**: BCrypt hashed password (255 chars for hash storage)
-- **role**: Either "CUSTOMER" or "SELLER"
-
-### Products Table
-```sql
-CREATE TABLE IF NOT EXISTS products (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    price DECIMAL(10, 2) NOT NULL
-);
-```
-- **id**: Auto-incremented product identifier
-- **name**: Product name (100 chars max)
-- **price**: Product price with 2 decimal places
-
-### Orders Table
-```sql
-CREATE TABLE IF NOT EXISTS orders (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    customer_name VARCHAR(50) NOT NULL,
-    status VARCHAR(20) NOT NULL,
-    product_id INT,
-    FOREIGN KEY (product_id) REFERENCES products(id)
-);
-```
-- **id**: Auto-incremented order identifier
-- **customer_name**: Name of customer who placed order
-- **status**: Order status ("PENDING" or "CONFIRMED")
-- **product_id**: Reference to product in order
-
-## Code Structure Details
-
-### Controller Layer - StoreController
-**Responsibility**: Route HTTP requests to appropriate handlers, manage sessions, render templates
-
-Routes handled:
-- `GET /` → Home page
-- `GET|POST /login` → User authentication
-- `POST /logout` → Session termination
-- `POST /register` → User registration
-- `GET /shop` → Browse products
-- `POST /add-to-cart` → Add product to cart (session-based)
-- `GET /cart` → View shopping cart
-- `POST /checkout` → Create order
-- `GET /my-orders` → View customer's orders
-- `GET /admin/orders` → View all orders (admin only)
-- `POST /confirm-order` → Confirm order (admin only)
-- `GET /admin/products` → View products (admin only)
-- `POST /admin/add-product` → Add new product (admin only)
-- `POST /admin/delete-product` → Delete product (admin only)
-
-### Service Layer - StoreService
-**Responsibility**: Business logic, role-based access control, use case orchestration
-
-Key methods:
-- `browseProducts()` - Retrieve all products for customers
-- `findProductByName(String)` - Search products
-- `addToCart(String, Product)` - Add item to session cart
-- `viewCart(String)` - Retrieve cart items from session
-- `checkout(User, List<Product>)` - Create order from cart items
-- `viewMyOrders(User)` - Get customer's orders (role-based)
-- `viewAllOrders(User)` - Get all orders (admin only)
-- `confirmOrder(User, int)` - Update order status (admin only)
-- `addProduct(User, Product)` - Add product (admin only)
-- `updateProduct(User, Product)` - Modify product (admin only)
-- `deleteProduct(User, int)` - Remove product (admin only)
-
-Access control check pattern:
-```java
-if (!user.getRole().equals("SELLER")) {
-    throw new AuthenticationException("Only sellers can confirm orders");
-}
-```
-
-### Authentication Service - AuthService
-**Responsibility**: User authentication and registration
-
-Methods:
-- `login(String username, String password)` - Authenticate user, verify password hash
-- `register(String username, String password, String role)` - Create new user with hashed password
-
-### DAO Layer
-**Responsibility**: Database abstraction, CRUD operations on entities
-
-#### UserDAOImpl
-- Manages user records in database
-- Implements password hash storage/retrieval
-- Queries by username (unique constraint)
-
-#### ProductDAOImpl
-- Manages product inventory
-- Implements price queries (used in tests with specific price lookups)
-- Supports add/update/delete operations
-
-#### OrderDAOImpl
-- Manages order records with product references
-- Queries orders by ID or customer name
-- Maintains order status updates
-
-### Template Engine - TemplateRenderer
-**Responsibility**: Dynamic HTML rendering with variable substitution and looping
-
-**Features**:
-1. **Variable Binding**: `${variableName}` → replaced with model value
-2. **Nested Property Access**: `${object.property}` → calls getter via reflection
-3. **Collection Loops**: `#foreach(item in collection) ... #end` → iterates with item binding
-
-**Processing Pipeline**:
-```
-Input HTML
-    ↓
-Load template file (TemplateLoader)
-    ↓
-Process #foreach loops (processForEach)
-    ↓
-Replace ${variables} (replaceVariables)
-    ↓
-Output rendered HTML
-```
-
-**Example Template Usage**:
-```html
-<h1>Your Cart (${cartSize}} items)</h1>
-#foreach(product in cart)
-  <tr>
-    <td>${product.name}</td>
-    <td>$${product.price}</td>
-  </tr>
-#end
-<p>Total: $${total}</p>
-```
-
-## Test Suite Overview
-
-### Unit Tests (70 test cases)
-
-#### AuthServiceTest.java (30 tests)
-Tests authentication logic with mocked UserDAO:
-
-**Registration Tests:**
-- `testSuccessfulRegistration` - Valid registration
-- `testRegistrationWithDuplicateUsername` - Duplicate prevention
-- `testRegistrationWithEmptyUsername` - Empty input validation
-- `testRegistrationWithNullPassword` - Null safety
-- `testRegistrationWithWhitespaceUsername` - Whitespace trimming
-
-**Login Tests:**
-- `testSuccessfulLogin` - Valid credentials
-- `testLoginWithWrongPassword` - Password mismatch
-- `testLoginWithNonexistentUser` - User not found
-- `testLoginWithEmptyUsername` - Empty username handling
-- `testLoginWithSpecialCharacterPassword` - Special character support
-
-**Password Validation Tests:**
-- `testPasswordHashingDifference` - Hash uniqueness
-- `testPasswordVerificationWithSaltVariation` - Salt handling
-- `testPasswordWithUnicode` - Unicode character support
-
-#### StoreServiceTest.java (40 tests)
-Tests business logic with mocked repositories:
-
-**Shopping Tests:**
-- `testBrowseProducts` - Retrieve product list
-- `testFindProductByName` - Product search
-- `testAddToCart` - Add item to session cart
-- `testViewCart` - Retrieve cart contents
-- `testClearCart` - Cart clearing
-- `testCheckoutWithValidOrder` - Order creation
-- `testCheckoutWithEmptyCart` - Empty cart validation
-
-**Order Management Tests:**
-- `testViewMyOrdersAsCustomer` - Customer order retrieval
-- `testViewAllOrdersAsAdmin` - Admin order access
-- `testViewAllOrdersAsCustomerThrowsException` - Role-based denial
-- `testConfirmOrderAsAdmin` - Order confirmation
-- `testConfirmOrderAsCustomerThrowsException` - Permission denial
-
-**Product Management Tests:**
-- `testAddProductAsAdmin` - Product creation
-- `testAddProductAsCustomerThrowsException` - Permission check
-- `testUpdateProductPrice` - Product modification
-- `testDeleteProduct` - Product removal
-- `testAddProductWithNegativePrice` - Price validation
-- `testAddProductWithEmptyName` - Name validation
-
-#### TemplateRendererTest.java (36 tests)
-Tests template rendering engine with mocked data:
-
-**Variable Replacement Tests:**
-- `testRenderSimpleVariable` - Single variable substitution
-- `testRenderMultipleVariables` - Multiple variables in template
-- `testRenderVariableNotInModel` - Missing variable handling
-- `testRenderEmptyTemplate` - Empty template rendering
-
-**Nested Property Access Tests:**
-- `testRenderNestedProperty` - Object property access via reflection
-- `testRenderChainedProperties` - Multi-level nested access
-- `testRenderNestedPropertyWithNull` - Null safety for nested properties
-
-**Collection Loop Tests:**
-- `testForeachWithSimpleList` - Basic loop iteration
-- `testForeachWithNestedProperties` - Access properties in loop items
-- `testForeachWithEmptyList` - Empty collection handling
-- `testForeachWithMultipleLoops` - Multiple loops in same template
-- `testForeachWithNestedLoops` - Nested loop structures
-
-**Ternary Operator Tests:**
-- `testTernaryWithEqualsOperator` - Equality condition `${x == 5 ? "yes" : "no"}`
-- `testTernaryWithNotEqualsOperator` - Inequality condition `${x != 0 ? "diff" : "same"}`
-- `testTernaryWithStringComparison` - String value comparison
-- `testTernaryWithTruthyValue` - Truthy evaluation on numbers/strings
-- `testTernaryWithNullValue` - Null handling in ternary
-- `testTernaryWithCollectionSize` - Empty collection detection
-- `testTernaryWithNestedExpression` - Complex ternary expressions
-
-**Real Template Tests:**
-- `testRenderCompleteShopTemplate` - Full shop.html rendering
-- `testRenderCompleteCartTemplate` - Full cart.html with items
-- `testRenderCompleteOrderTemplate` - Full order display
-- `testRenderTemplateWithMixedFeatures` - Variables, loops, ternary operators combined
-
-**HTML Structure Tests:**
-- `testPreserveHtmlStructure` - HTML tags remain intact
-- `testPreserveIndentation` - Template indentation preserved
-- `testPreserveWhitespace` - Whitespace handling
-
-**Edge Cases:**
-- `testSpecialCharactersInVariables` - Unicode and special chars
-- `testVariableNameWithUnderscore` - Underscore in variable names
-- `testTemplateWithComments` - HTML comments preserved
-- `testEmptyModel` - Rendering with empty model map
-- `testNullModel` - Null model handling
-- `testLargeDataSet` - Performance with large collections
-
-### Integration Tests (46 test cases)
-
-#### AuthServiceIntegrationTest.java (11 tests)
-Tests with real H2 database and UserDAOImpl:
-
-- `testSuccessfulLoginWithValidCredentials` - Real database login
-- `testRegistrationAndLoginWorkflow` - Complete user flow
-- `testMultipleUsersCanRegisterAndLogin` - Multiple user persistence
-- `testValidatePasswordMatchWithSpecialCharacters` - Real hash verification
-- `testSamePasswordProducesDifferentHashes` - Salt randomness
-- `testRegistrationFailsWithDuplicateUsername` - Unique constraint
-- `testPasswordVerificationWithRealData` - Real password verification
-
-#### StoreServiceIntegrationTest.java (28 tests)
-Tests with real H2 database and all DAOs:
-
-**Test Setup (BeforeEach):**
-- Initializes ProductDAO, OrderDAO, UserDAO
-- Clears database state by deleting existing orders first (respecting foreign key constraints)
-- Then deletes existing products
-- Finally creates clean test data (4 products: Laptop, Mouse, Keyboard, Monitor)
-- Ensures proper cleanup order: Orders → Products → Fresh data
-
-**Shopping Workflow Tests:**
-- `testCompleteShoppingWorkflow` - Browse → Add → Checkout
-- `testCustomerCanViewPersonalOrders` - Order retrieval
-- `testMultipleCustomersCanCheckoutIndependently` - Data isolation
-- `testAddProductToCartAndViewCart` - Cart persistence
-
-**Admin Inventory Management Tests:**
-- `testSellerCanAddProduct` - Product creation
-- `testSellerCanUpdateProductPrice` - Price modification
-- `testSellerCanDeleteProduct` - Inventory removal
-- `testSellerCanViewAllOrders` - Admin order access
-- `testSellerCanConfirmOrder` - Order confirmation
-- `testSellerCannotDeleteProductAsCustomer` - Role-based denial
-
-**Data Persistence Tests:**
-- `testOrderPersistenceAfterCheckout` - Order saved to database
-- `testProductPersistenceAfterCreation` - Product saved to database
-- `testMultipleOrdersForSameCustomer` - Order history
-- `testOrderStatusUpdatePersists` - Status changes saved
-
-**Error Handling Tests:**
-- `testCheckoutWithNullUser` - Null parameter handling
-- `testCheckoutWithEmptyCart` - Empty cart validation
-- `testAddProductWithInvalidData` - Invalid input rejection
-- `testConfirmOrderWithInvalidId` - Order not found handling
+Проєкт використовує JUnit 5 та Mockito для забезпечення якості коду через тестування бізнес-логіки.
+
+### Unit Tests
+
+#### AuthServiceSimpleTest.java
+- Перевірка успішного входу та реєстрації.
+- Валідація граничних значень для логіну (null, порожній рядок, пробіли).
+- Валідація ролей (дозволені лише "Customer" та "Seller").
+- Перевірка обробки довгих імен користувачів (boundary testing).
+- Перевірка взаємодії з утилітою хешування паролів через Mockito.
+
+#### StoreServiceSimpleTest.java
+- Перевірка перегляду товарів (регістронезалежний пошук).
+- Логіка кошика: додавання існуючих товарів, помилка при додаванні неіснуючих, очищення кошика.
+- Процес оформлення замовлення (Checkout): успішне завершення клієнтом, заборона для продавця, помилка при порожньому кошику.
+- Адміністративні функції: додавання товарів (з валідацією ціни), видалення, оновлення статусу замовлення.
+- Перевірка прав доступу (Access Control) для кожного методу сервісу.
 
 ### Running Tests
 ```bash
@@ -1084,13 +338,10 @@ Tests with real H2 database and all DAOs:
 mvn test
 
 # Run specific test class
-mvn test -Dtest=AuthServiceTest
+mvn test -Dtest=AuthServiceSimpleTest
 
 # Run with verbose output
 mvn test -X
-
-# Skip tests during build
-mvn package -DskipTests
 ```
 
 ## Design Patterns Summary

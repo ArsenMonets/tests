@@ -53,7 +53,8 @@ class StoreServiceSimpleTest {
 
     @Test
     void checkoutFailsForSeller() {
-        assertThrows(IllegalAccessError.class, () -> service.customerCheckout(seller, List.of()));
+        assertThrows(IllegalAccessError.class,
+                () -> service.customerCheckout(seller, List.of()));
     }
 
     @Test
